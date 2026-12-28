@@ -69,7 +69,9 @@ function missedDays(){
  return Math.max(0,Math.floor((today-last)/86400000)-0);
 }
 function fineDue(){let m=missedDays(); return m>0?m*100:0}
-function save(){localStorage.setItem('kuttanBank',JSON.stringify(state))}
+const DB='https://kuttan-bank-default-rtdb.firebaseio.com/state.json';
+function save(){localStorage.setItem('kuttanBank',JSON.stringify(state));fetch(DB,{method:'PUT',body:JSON.stringify(state)}).catch(()=>{})}
+async function loadOnline(){try{let r=await fetch(DB);let d=await r.json();if(d&&d.crossed){state=d;localStorage.setItem('kuttanBank',JSON.stringify(state));render()}else{save()}}catch(e){}}
 function render(){
  let b=balance(), pct=(b/target*100);
  document.getElementById('balance').textContent=fmt(b);
@@ -111,7 +113,5 @@ setInterval(()=>{
  let hhmm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
  if(r.on&&r.time===hhmm&&Notification.permission==='granted')new Notification('Kuttan Bank',{body:'Innaiku saving update pannu bro. Balance '+fmt(balance())});
 },30000);
-render();
+render();loadOnline();setInterval(loadOnline,5000);
 </script>
-</body>
-</html>
