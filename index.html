@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kuttan Bank</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#050505;color:#e8f5e9}
+.wrap{max-width:900px;margin:auto;padding:20px}
+h1{text-align:center;color:#0b6b32;margin-bottom:4px}
+.sub{text-align:center;color:#a7c4ad}
+.card{background:#111;border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 2px 10px #0001}
+.balance{font-size:42px;font-weight:bold;color:#0b6b32;text-align:center}
+.bar{height:18px;background:#dcefe1;border-radius:99px;overflow:hidden}
+.fill{height:100%;background:#16a34a;width:1.28%}
+input,button{padding:12px;border-radius:10px;border:1px solid #bbb;font-size:16px}
+button{background:#0b6b32;color:#fff;border:0;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+.num{border:1px solid #14532d;border-radius:8px;padding:8px 2px;text-align:center;background:#0a0a0a;color:#e8f5e9}
+.done{background:#dc2626;color:#fff;font-weight:bold}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #1f3d27;text-align:left}
+.fine{background:#1a1207;border:1px solid #b45309;color:#fde68a}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Kuttan Bank</h1>
+<p class="sub">500 Day Saving Challenge<br>28 Dec 2026 - 10 May 2028</p>
+<div class="card">
+<div style="text-align:center">Account Balance</div>
+<div class="balance" id="balance">Rs 1,600</div>
+<p style="text-align:center">Remaining: <b id="remaining">Rs 1,23,650</b> | Days: <b id="days">4/500</b> | Target: Rs 1,25,250</p>
+<p style="text-align:center">Loading percentage <b id="percent">1.28%</b></p>
+<div class="bar"><div class="fill" id="fill"></div></div>
+</div>
+<div class="card fine" id="fineBox"></div>
+<div class="card">
+<h2>Add Saving</h2>
+<input id="amount" type="number" placeholder="Amount Rs">
+<button onclick="addSaving()">Add Saving</button>
+<p id="msg"></p>
+</div>
+<div class="card">
+<h2>Daily Reminder</h2>
+<label><input type="checkbox" id="reminder" checked> Reminder ON</label>
+<input type="time" id="reminderTime" value="08:00">
+<button onclick="saveReminder()">Save Reminder</button>
+<p id="reminderMsg"></p>
+</div>
+<div class="card"><h2>Numbers 1-500</h2><div class="grid" id="grid"></div></div>
+<div class="card"><h2>Transaction History</h2><table><thead><tr><th>Date</th><th>Amount</th><th>Balance</th></tr></thead><tbody id="history"></tbody></table></div>
+<div class="card"><h2>Monthly Target Chart</h2><div id="chart"></div></div>
+</div>
+<script>
+let state=JSON.parse(localStorage.getItem('kuttanBank')||'null')||{
+crossed:[103,498,499,500],
+history:[
+{date:'28 Dec 2026 3:14 PM',amount:'Fresh start',balance:0},
+{date:'28 Dec 2026 3:16 PM',amount:500,balance:500},
+{date:'28 Dec 2026 3:16 PM',amount:499,balance:999},
+{date:'28 Dec 2026 3:16 PM',amount:498,balance:1497},
+{date:'28 Dec 2026 3:16 PM',amount:103,balance:1600}],
+lastUpdate:'2026-12-28'};
+const target=125250, fmt=n=>'Rs '+n.toLocaleString('en-IN');
+function balance(){return state.crossed.reduce((a,b)=>a+b,0)}
+function missedDays(){
+ let last=new Date(state.lastUpdate), today=new Date(); today.setHours(0,0,0,0); last.setHours(0,0,0,0);
+ return Math.max(0,Math.floor((today-last)/86400000)-0);
+}
+function fineDue(){let m=missedDays(); return m>0?m*100:0}
+function save(){localStorage.setItem('kuttanBank',JSON.stringify(state))}
+function render(){
+ let b=balance(), pct=(b/target*100);
+ document.getElementById('balance').textContent=fmt(b);
+ document.getElementById('remaining').textContent=fmt(target-b);
+ document.getElementById('days').textContent=state.crossed.length+'/500';
+ document.getElementById('percent').textContent=pct.toFixed(2)+'%';
+ document.getElementById('fill').style.width=pct+'%';
+ let fine=fineDue();
+ document.getElementById('fineBox').innerHTML=fine>0?'<b>Fine due '+fmt(fine)+'</b><br>Update pannadha day-kaga fine. Saving-oda serthu pay pannu.':'<b>Fine illa</b><br>Innaiku update pannalana Rs 100 fine varum.';
+ let g=''; for(let i=1;i<=500;i++) g+='<div class="num '+(state.crossed.includes(i)?'done':'')+'">'+i+'</div>';
+ document.getElementById('grid').innerHTML=g;
+ document.getElementById('history').innerHTML=state.history.map(h=>'<tr><td>'+h.date+'</td><td>'+(typeof h.amount==='number'?'+'+fmt(h.amount):h.amount)+'</td><td>'+fmt(h.balance)+'</td></tr>').join('');
+ let months=['Dec 2026','Jan 2027','Feb 2027','Mar 2027','Apr 2027','May 2027','Jun 2027','Jul 2027','Aug 2027','Sep 2027','Oct 2027','Nov 2027','Dec 2027','Jan 2028','Feb 2028','Mar 2028','Apr 2028','May 2028'];
+ let mt=Math.round(target/months.length);document.getElementById('chart').innerHTML=months.map((m,i)=>{let saved=Math.max(0,Math.min(mt,b-i*mt));let pc=Math.round(saved/mt*100);return '<p>'+m+' target '+fmt(mt)+' - saved '+fmt(saved)+' ('+pc+'%)</p><div class="bar"><div class="fill" style="width:'+pc+'%"></div></div>'}).join('');
+}
+function addSaving(){
+ let amt=Number(document.getElementById('amount').value), fine=fineDue(), total=amt+fine;
+ if(!amt||amt<1)return alert('Amount podu bro');
+ if(state.crossed.includes(amt)&&fine===0){document.getElementById('msg').textContent=amt+' already done bro, next number podu';return}
+ let left=total, parts=[];
+ while(left>0){
+   if(left<=500&&!state.crossed.includes(left)){parts.push(left);left=0}
+   else{let n=500;while(state.crossed.includes(n)||parts.includes(n))n--; if(n>left)n=left; while(state.crossed.includes(n)||parts.includes(n))n--; parts.push(n);left-=n}
+ }
+ let now=new Date().toLocaleString('en-IN');
+ parts.forEach(p=>{state.crossed.push(p);state.history.push({date:now,amount:p,balance:balance()})});
+ if(fine>0)state.history.push({date:now,amount:'Missed day fine paid '+fmt(fine),balance:balance()});
+ state.lastUpdate=new Date().toISOString().slice(0,10);save();render();
+ document.getElementById('msg').textContent='Saved bro. Balance '+fmt(balance());
+}
+function saveReminder(){
+ let on=document.getElementById('reminder').checked,time=document.getElementById('reminderTime').value;
+ localStorage.setItem('kuttanReminder',JSON.stringify({on,time}));
+ document.getElementById('reminderMsg').textContent=on?'Reminder ON '+time:'Reminder OFF';
+ if(on&&'Notification'in window)Notification.requestPermission();
+}
+setInterval(()=>{
+ let r=JSON.parse(localStorage.getItem('kuttanReminder')||'{}'),now=new Date();
+ let hhmm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+ if(r.on&&r.time===hhmm&&Notification.permission==='granted')new Notification('Kuttan Bank',{body:'Innaiku saving update pannu bro. Balance '+fmt(balance())});
+},30000);
+render();
+</script>
+</body>
+</html>
